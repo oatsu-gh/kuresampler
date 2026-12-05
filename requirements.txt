@@ -6,7 +6,8 @@ git+https://github.com/oatsu-gh/ParallelWaveGAN@kuresampler
 git+https://github.com/oatsu-gh/HN-UnifiedSourceFilterGAN@kuresampler
 tqdm
 utaupy
-numpy<2
+numpy<2; python_version < '3.13'
+numpy>=2; python_version >= '3.13'  # numpy<2 has no wheels for Python 3.13+
 omegaconf
 light-the-torch
 colored-traceback

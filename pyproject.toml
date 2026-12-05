@@ -11,3 +11,7 @@ allowed-confusables = ["！", "？", "：", "（", "）", "～", "ノ"]
 [tool.pyright]
 typeCheckingMode = "standard"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+cache_dir = "$HOME/.cache/pytest"
