@@ -41,7 +41,6 @@ import colored_traceback.auto  # noqa: F401
 import numpy as np
 import torch
 from colorlog import ColoredFormatter
-from nnsvs.usfgan import USFGANWrapper
 from nnsvs.util import StandardScaler
 from nnsvs.util import load_vocoder as nnsvs_load_vocoder
 from omegaconf import OmegaConf
@@ -55,7 +54,7 @@ def get_device() -> torch.device:
     return device
 
 
-def setup_logger(level=logging.INFO, name: str | None = None) -> logging.Logger:
+def setup_logger(level: int | str = logging.INFO, name: str | None = None) -> logging.Logger:
     """Loggerを作成する。"""
     formatter = ColoredFormatter(
         '[%(filename)s:%(lineno)d][%(log_color)s%(levelname)s%(reset)s] %(message)s',
@@ -74,12 +73,14 @@ def setup_logger(level=logging.INFO, name: str | None = None) -> logging.Logger:
     _logger.addHandler(handler)
     return _logger
 
+
 def round_by_frame(x: float, frame_period: float) -> float:
     """frame_period に基づいて x を丸める。"""
     return round(x / frame_period) * frame_period
 
+
 def round_by_frame_decimal(
-    x: float | Decimal, frame_period: float | Decimal, rounding=ROUND_HALF_EVEN
+    x: float | Decimal, frame_period: float | Decimal, rounding: str = ROUND_HALF_EVEN
 ) -> Decimal:
     """frame_period に基づいて x を丸める。
 
@@ -139,6 +140,7 @@ def str2float(length: float | str) -> float:
     msg = f'length must be float or str, but got {type(length)}'
     raise TypeError(msg)
 
+
 def generate_wavefile(
     path: Path,
     freq: int,
@@ -146,7 +148,7 @@ def generate_wavefile(
     duration: float = 2.0,
     shape: str = 'sine',
     amplitude: float = 0.5,
-):
+) -> None:
     """テスト用の音声ファイルを生成する。
 
     Args:
@@ -180,6 +182,7 @@ def generate_wavefile(
 
     wavfile.write(path, sample_rate, wav)
 
+
 def easy_interpolate(y: list[float] | np.ndarray) -> float:
     """スパイクノイズ除去のため、線形補間またはキュービック補間で x=0 の値を求める。
 
@@ -202,7 +205,7 @@ def easy_interpolate(y: list[float] | np.ndarray) -> float:
 
 
 def denoise_spike(
-    f0: np.ndarray, iqr_multiplier: float = 1.5, *, logger: None | logging.Logger
+    f0: np.ndarray, iqr_multiplier: float = 1.5, *, logger: logging.Logger | None
 ) -> np.ndarray:
     """1次元配列の f0 のスパイクノイズを除去する。
 
@@ -344,7 +347,7 @@ def _crossfade_world_feature(
             ...
         ValueError: Invalid n_overlap: 10. Overlap must be shorter than both of feature_a (7) and feature_b (6).
 
-    """  # noqa: E501
+    """
     # オーバーラップ区間が0の場合は単純結合して返す
     if n_overlap == 0:
         return np.concatenate([feature_a, feature_b], axis=0)
@@ -453,7 +456,7 @@ def overlap_sp(
     sp_a: np.ndarray,
     sp_b: np.ndarray,
     n_overlap: int,
-    crossfade_shape: None | str = None,
+    crossfade_shape: str | None = None,
 ) -> np.ndarray:
     """WORLD特徴量の sp (Spectral envelope) をオーバーラップさせる。
 
@@ -488,7 +491,7 @@ def overlap_ap(
     ap_a: np.ndarray,
     ap_b: np.ndarray,
     n_overlap: int,
-    crossfade_shape: None | str = 'linear',
+    crossfade_shape: str | None = 'linear',
 ) -> np.ndarray:
     """WORLD特徴量の ap (Aperiodicity) をオーバーラップさせる。クロスフェードを行う。
 
@@ -506,6 +509,7 @@ def overlap_ap(
         ap_a, ap_b, n_overlap, crossfade_shape=crossfade_shape, scale='linear'
     )
     return result
+
 
 def overlap_waveform(
     wav_a: np.ndarray,
@@ -574,10 +578,11 @@ def fade_waveform(
 
     return waveform
 
+
 def load_vocoder_model(
     model_dir: Path | str,
     device: torch.device | None = None,
-) -> tuple[USFGANWrapper, StandardScaler, ListConfig | DictConfig]:
+) -> tuple[torch.nn.Module, StandardScaler, ListConfig | DictConfig]:
     """Load NNSVS vocoder model
 
     Args:
@@ -599,6 +604,6 @@ def load_vocoder_model(
     vocoder_model, vocoder_in_scaler, vocoder_config = nnsvs_load_vocoder(
         vocoder_model_path,
         device,
-        acoustic_config,
+        acoustic_config,  # ty: ignore[invalid-argument-type]  # OmegaConf.load の結果は yaml の mapping (DictConfig)
     )
     return vocoder_model, vocoder_in_scaler, vocoder_config

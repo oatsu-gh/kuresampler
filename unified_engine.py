@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2025 oatsu
-# ruff: noqa: T201, T203 (print, pprint)
+
 r"""UTAU の temp.bat と helper.bat を読み取って、wavtool と resampler をまとめて実行する。
 
 wavtool として実行されることを想定している。
@@ -16,6 +16,7 @@ temp_helper.bat の内容
 @"%tool%" "%output%" %temp% %stp% %3 %env%
 ---------------------
 """
+
 import argparse
 import functools
 import logging
@@ -53,6 +54,7 @@ DEFAULT_ENCODING = 'cp932'
 DEFAULT_DTYPE = 'float64'
 MAX_WORKERS = (os.cpu_count() or 1) * 2
 
+
 def i_am_the_first(wav_path: Path) -> bool:
     """自分が1番目の処理なのかそれ以外なのかを判定する。
 
@@ -82,8 +84,8 @@ def emulate_helper_bat(
     stp: str,
     env: str,
     tool: str,
-    **_unused_kwargs,
-):
+    **_unused_kwargs: str,
+) -> tuple[str, str]:
     r"""temp_helper.bat の内容をエミュレートする。
 
     もとの temp_helper.bat の内容:
@@ -127,7 +129,7 @@ def emulate_helper_bat(
     # キャッシュwavを削除してresampler用のコマンドを生成する。
     if not Path(temp).exists():
         # resamplerコマンドを生成
-        resamp_command = f'"{resamp}" {args[0]} {temp} {args[1]} {vel} {flag} {args[4]} {args[5]} {args[6]} {args[7]} {params}'  # noqa: E501
+        resamp_command = f'"{resamp}" {args[0]} {temp} {args[1]} {vel} {flag} {args[4]} {args[5]} {args[6]} {args[7]} {params}'
         # %cachedir%\%9_*.wav (キャッシュwav) を削除
         cachedir_path = Path(cachedir)
         if cachedir_path.exists():
@@ -141,7 +143,7 @@ def emulate_helper_bat(
     return resamp_command, tool_command
 
 
-def clear_helper_bat(helper_path: Path):
+def clear_helper_bat(helper_path: Path) -> None:
     """helper.bat の内容を空文字列にする"""
     with helper_path.open('w', encoding=DEFAULT_ENCODING) as f:
         f.write(f'@REM helper.bat was cleared by {Path(__file__).name}\n')
@@ -150,7 +152,7 @@ def clear_helper_bat(helper_path: Path):
 def parse_temp_bat(
     temp_bat_path: Path = TEMP_BAT,
     encoding: str = DEFAULT_ENCODING,
-):
+) -> tuple[dict[str, str], list[list[str]], list[list[str]]]:
     """temp.bat を読み取って、その内容と同等の処理をする"""
     # temp.bat を読み取る
     if not temp_bat_path.exists():
@@ -250,8 +252,8 @@ def _process_resampler_command(cmd_and_logger: tuple[list[str], Logger]) -> None
         pitchbend,
     ) = cmd_14[1:]  # cmd[0] は resampler の実行ファイルパス
 
-    logger.debug(f'  input_path  : {Path(input_path).name}')  # pyright: ignore[reportArgumentType]
-    logger.debug(f'  output_path : {Path(output_path).name}')  # pyright: ignore[reportArgumentType]
+    logger.debug(f'  input_path  : {Path(input_path).name}')  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+    logger.debug(f'  output_path : {Path(output_path).name}')  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
     logger.debug(f'  target_tone : {target_tone}')
     logger.debug(f'  velocity    : {velocity}')
     logger.debug(f'  flag_value  : {flag_value}')
@@ -272,10 +274,10 @@ def _process_resampler_command(cmd_and_logger: tuple[list[str], Logger]) -> None
     # resampler を実行
     try:
         resampler = NeuralNetworkResamp(
-            input_path=input_path,  # pyright: ignore[reportArgumentType]
-            output_path=output_path,  # pyright: ignore[reportArgumentType]
-            target_tone=target_tone,  # pyright: ignore[reportArgumentType]
-            velocity=velocity,  # pyright: ignore[reportArgumentType]
+            input_path=input_path,  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+            output_path=output_path,  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+            target_tone=target_tone,  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
+            velocity=velocity,  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
             flag_value=flag_value,
             offset=offset,
             target_ms=target_ms,
@@ -298,7 +300,7 @@ def _process_resampler_command(cmd_and_logger: tuple[list[str], Logger]) -> None
 
 def batch_resampler(
     logger: Logger, resampler_commands: list[list[str]], *, max_workers: int = MAX_WORKERS
-):
+) -> None:
     """resampler_commands に基づいて resampler をマルチプロセスで実行する。
 
     コマンドの例
@@ -330,7 +332,9 @@ def batch_resampler(
     logger.setLevel(original_log_level)
 
 
-def generate_silent_waveform(duration_ms: float, sample_rate: int, dtype='float64') -> np.ndarray:
+def generate_silent_waveform(
+    duration_ms: float, sample_rate: int, dtype: str = 'float64'
+) -> np.ndarray:
     """指定された長さの無音波形を生成する。
 
     Args:
@@ -575,7 +579,7 @@ def segmented_wavtool(
     internal_sample_rate: int = 48000,
     target_sample_rate: int = 44100,
     resample_type: str = 'soxr_vhq',
-):
+) -> tuple[np.ndarray, float, float]:
     """休符ごとにwav生成して最後につなげる。
 
     wavtool コマンドの例
@@ -727,8 +731,8 @@ def segmented_wavtool(
     # 最終的な waveform を返す
     return long_waveform, adjusted_overlap, carryover_error
 
-# noqa: T201
-def main():
+
+def main() -> None:
     """全体の処理を行う。"""
     pprint(sys.argv)
 

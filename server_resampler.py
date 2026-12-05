@@ -1,4 +1,3 @@
-# ruff: noqa: T201
 """kuresampler のうち resampler 部分を FastAPI サーバー化したもの。
 
 LEIRH (https://github.com/bullets1234) さんが作ってくれました。
@@ -31,13 +30,13 @@ vocoder_model_dir = None  # グローバル変数
 
 
 @app.get('/health')
-async def health_check():
+async def health_check() -> dict[str, str]:
     """Server の起動状態をチェックする。"""
     return {'message': 'Health Check OK - Server is running'}
 
 
 @app.post('/load_models')
-async def api_load_models(request: Request):
+async def api_load_models(request: Request) -> dict[str, str]:
     """モデルを読みこむ。"""
     # do_parallel(ust_path, wavout_path)
     # global current_task_load_models
@@ -58,7 +57,7 @@ async def api_load_models(request: Request):
 
 
 @app.post('/resampler')
-async def api_resampler(request: Request):
+async def api_resampler(request: Request) -> dict[str, str]:
     r"""Resampler を実行する。
 
     resampler引数の例:
@@ -95,8 +94,9 @@ async def api_resampler(request: Request):
 
     return {'message': 'resampler done'}
 
+
 # from hifisampler GitHub:
-def split_arguments(input_string: str):
+def split_arguments(input_string: str) -> list[str]:
     """文字列扱いのコマンドライン引数を分割する"""
     return input_string.split(',')
 

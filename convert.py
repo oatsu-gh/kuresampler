@@ -139,7 +139,7 @@ def wavfile_to_waveform(
     in_sample_rate: int
     # wav ファイル読み込み
     wav_path = Path(wav_path)
-    waveform, in_sample_rate = sf.read(wav_path, dtype=dtype)
+    waveform, in_sample_rate = sf.read(wav_path, dtype=dtype)  # ty: ignore[invalid-argument-type]  # dtype は soundfile が対応する文字列
     # target_sample_rate が None の場合は in_sample_rate と同じにする
     if target_sample_rate is None:
         target_sample_rate = in_sample_rate
@@ -155,7 +155,7 @@ def waveform_to_wavfile(
     target_sample_rate: int,
     *,
     resample_type: str = DEFAULT_RESAMPLE_TYPE,
-    dtype: str = DEFAULT_WAV_DTYPE,
+    dtype: str | np.dtype = DEFAULT_WAV_DTYPE,
 ) -> None:
     """Convert a waveform (numpy array) to a WAV file.
 
@@ -209,11 +209,11 @@ def waveform_to_world(
     """
     # F0
     if f0_extractor == 'harvest':
-        f0, timeaxis = pyworld.harvest(
+        f0, timeaxis = pyworld.harvest(  # ty: ignore[missing-attribute]  # compiled module lacks stubs
             waveform, sample_rate, frame_period=frame_period, f0_floor=f0_floor, f0_ceil=f0_ceil
         )
     elif f0_extractor == 'dio':
-        f0, timeaxis = pyworld.dio(
+        f0, timeaxis = pyworld.dio(  # ty: ignore[missing-attribute]  # compiled module lacks stubs
             waveform, sample_rate, frame_period=frame_period, f0_floor=f0_floor, f0_ceil=f0_ceil
         )
     elif f0_extractor == 'crepe':
@@ -229,11 +229,11 @@ def waveform_to_world(
 
     # stonemask を適用 (harvest, dio の場合)
     if f0_extractor in ('harvest', 'dio'):
-        f0 = pyworld.stonemask(waveform, f0, timeaxis, sample_rate)
+        f0 = pyworld.stonemask(waveform, f0, timeaxis, sample_rate)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
 
     # spectral_envelope, aperiodicity
-    spectral_envelope = pyworld.cheaptrick(waveform, f0, timeaxis, sample_rate)
-    aperiodicity = pyworld.d4c(waveform, f0, timeaxis, sample_rate, threshold=d4c_threshold)
+    spectral_envelope = pyworld.cheaptrick(waveform, f0, timeaxis, sample_rate)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
+    aperiodicity = pyworld.d4c(waveform, f0, timeaxis, sample_rate, threshold=d4c_threshold)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
 
     return f0, spectral_envelope, aperiodicity
 
@@ -264,7 +264,7 @@ def world_to_waveform(
         f0, spectral_envelope, aperiodicity
     )
     # waveform を合成
-    waveform = pyworld.synthesize(f0, spectral_envelope, aperiodicity, sample_rate, frame_period)
+    waveform = pyworld.synthesize(f0, spectral_envelope, aperiodicity, sample_rate, frame_period)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
     return waveform
 
 
@@ -360,14 +360,14 @@ def world_to_nnsvs(
     f0, sp, ap = _sanitize_world_features(f0, sp, ap)
 
     # sp -> mgc, f0
-    mgc = pyworld.code_spectral_envelope(sp, sample_rate, number_of_mgc_dimensions)
+    mgc = pyworld.code_spectral_envelope(sp, sample_rate, number_of_mgc_dimensions)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
     # f0 -> lf0
     lf0 = np.zeros_like(f0)
     lf0[np.nonzero(f0)] = np.log(f0[np.nonzero(f0)])
     # vuv を計算
     vuv = (f0 > 0).astype(np.float32)
     # aperiodicity -> bap
-    bap = pyworld.code_aperiodicity(ap, sample_rate)
+    bap = pyworld.code_aperiodicity(ap, sample_rate)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
     # nnsvs 向けの world 特徴量を返す
     return mgc, lf0.reshape(-1, 1), vuv.reshape(-1, 1), bap
 
@@ -375,7 +375,7 @@ def world_to_nnsvs(
 def nnsvs_to_world(
     mgc: np.ndarray,
     lf0: np.ndarray,
-    vuv: np.ndarray,  # noqa: ARG001
+    vuv: np.ndarray,
     bap: np.ndarray,
     sample_rate: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -395,13 +395,14 @@ def nnsvs_to_world(
 
     """
     # Automatically determine fft_size from sample_rate
-    fft_size = pyworld.get_cheaptrick_fft_size(sample_rate)
+    fft_size = pyworld.get_cheaptrick_fft_size(sample_rate)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
     # mgc -> spectral_envelope
-    spectral_envelope = pyworld.decode_spectral_envelope(mgc, sample_rate, fft_size)
+    spectral_envelope = pyworld.decode_spectral_envelope(mgc, sample_rate, fft_size)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
     # lf0 -> f0
-    f0 = np.exp(lf0, where=(lf0 > 0))  # NOTE: lf0 のみで計算しているがvuvを使うこともできる。
+    # NOTE: lf0 のみで計算しているがvuvを使うこともできる。
+    f0 = np.exp(lf0, where=(lf0 > 0), out=np.zeros_like(lf0))
     # bap -> aperiodicity
-    aperiodicity = pyworld.decode_aperiodicity(bap, sample_rate, fft_size)
+    aperiodicity = pyworld.decode_aperiodicity(bap, sample_rate, fft_size)  # ty: ignore[missing-attribute]  # compiled module lacks stubs
     return f0, spectral_envelope, aperiodicity
 
 
@@ -468,7 +469,7 @@ def world_to_nnsvs_to_waveform(
     vocoder_type: str = 'usfgan',
     vuv_threshold: float = 0.5,
     mgc_dimensions: int = 60,
-):
+) -> np.ndarray:
     """通常のWORLD特徴量 (f0, sp, ap) から NNSVS特徴量 (mgc, lf0, vuv, bap) を経由して waveform に変換する。
 
     Args:
@@ -491,7 +492,7 @@ def world_to_nnsvs_to_waveform(
     Returns:
         waveform (np.ndarray): The generated waveform.
 
-    """  # noqa: E501
+    """
     # vocoder のサンプリング周波数を取得
     vocoder_sample_rate = vocoder_config.data.sample_rate
 
@@ -510,7 +511,7 @@ def world_to_nnsvs_to_waveform(
         device,
         multistream_features,
         vocoder=vocoder_model,
-        vocoder_config=vocoder_config,
+        vocoder_config=vocoder_config,  # ty: ignore[invalid-argument-type]  # load_vocoder_model の config は DictConfig
         vocoder_in_scaler=vocoder_in_scaler,
         sample_rate=vocoder_sample_rate,
         frame_period=vocoder_frame_period,

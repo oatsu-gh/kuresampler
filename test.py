@@ -2,17 +2,17 @@
 # Copyright (c) 2025 oatsu
 # ----------------------------------
 # ruff: noqa: F401 (unused-import)
-# ruff: noqa: T201 (print)
+
 # ----------------------------------
 """kuresampler関連の各種テスト。"""
 
 import logging
+from collections.abc import Callable
 from os import chdir
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
 
-import colored_traceback.auto  # noqa: F401
+import colored_traceback.auto
 import numpy as np
 import utaupy
 from nnsvs.gen import predict_waveform
@@ -180,7 +180,7 @@ def nnsvs_to_waveform(
         device=device,
         multistream_features=multistream_features,
         vocoder=vocoder_model,
-        vocoder_config=vocoder_config,
+        vocoder_config=vocoder_config,  # ty: ignore[invalid-argument-type]  # load_vocoder_model の config は DictConfig
         vocoder_in_scaler=vocoder_in_scaler,
         sample_rate=sample_rate,
         frame_period=frame_period,
@@ -228,9 +228,11 @@ def test_performance(path_wav_in: Path | str = TEST_WAV_IN, n_iter: int = TEST_N
     ボトルネックになりそうな関数
     - waveform_to_world: resample_type = ['soxr_vhq', 'soxr_hq', 'kaiser_best']
     """
-    from time import time  # noqa: PLC0415
+    from time import time
 
-    def measure_time(_func, _n_iter, *_args, **_kwargs) -> Any:
+    def measure_time[T](
+        _func: Callable[..., T], _n_iter: int, *_args: object, **_kwargs: object
+    ) -> T:
         """関数の実行速度を評価する。
 
         Args:
@@ -242,17 +244,15 @@ def test_performance(path_wav_in: Path | str = TEST_WAV_IN, n_iter: int = TEST_N
 
         """
         print('---------------------------------------------')
-        print(f'{_func.__name__} (x{_n_iter})')
+        print(f'{getattr(_func, "__name__", _func)} (x{_n_iter})')
         print('args:', _args)
         print('kwargs:', _kwargs)
         t_start = time()
-        result = None
-        for _ in range(_n_iter):
-            result = _func(*_args, **_kwargs)
+        results = [_func(*_args, **_kwargs) for _ in range(_n_iter)]
         t_end = time()
         process_time = round((t_end - t_start) * 1000, 1)
         print('process_time:', process_time, 'ms')
-        return result
+        return results[-1]
 
     original_sample_rate = 44100
     inprocess_sample_rate = 48000
@@ -284,7 +284,7 @@ def test_performance(path_wav_in: Path | str = TEST_WAV_IN, n_iter: int = TEST_N
     # 特徴量抽出
     f0_extractor = ['dio', 'harvest']
     for extractor in f0_extractor:
-        f0, sp, ap = measure_time(
+        _f0, _sp, _ap = measure_time(
             waveform_to_world,
             n_iter,
             waveform=waveform,
@@ -497,7 +497,7 @@ def test_wav2world2wav(path_wav_in: Path = TEST_WAV_IN) -> None:
             path_wav_in,
             target_sample_rate=inprocess_sample_rate,
         )
-        output_filename = f'test_wav2world2wav_{original_sample_rate}_{inprocess_sample_rate}_{output_sample_rate}.wav'  # noqa: E501
+        output_filename = f'test_wav2world2wav_{original_sample_rate}_{inprocess_sample_rate}_{output_sample_rate}.wav'
         path_wav_out = path_wav_in.parent / output_filename
         print('Original sample rate  :', original_sample_rate)
         print('Inprocess sample rate :', inprocess_sample_rate)

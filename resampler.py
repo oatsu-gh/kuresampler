@@ -4,6 +4,7 @@
 PyRwu.resamp.Resamp を継承し、WAVファイルとWORLD特徴量をファイルに出力する
 
 """
+
 import argparse
 import copy
 import logging
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import colored_traceback.auto  # noqa: F401
 import librosa
-import PyRwu as pyrwu  # noqa: N813
+import PyRwu as pyrwu
 import pyworld
 import torch
 from nnsvs.util import StandardScaler
@@ -137,7 +138,7 @@ class NeuralNetworkResamp(pyrwu.Resamp):
         self._vocoder_in_scaler: StandardScaler | None = vocoder_in_scaler
         self._vocoder_config: DictConfig | ListConfig | None = vocoder_config
 
-        # use_vocoder_model が False なのにボコーダー関連引数が指定されている場合は警告を出力し None に強制  # noqa: E501
+        # use_vocoder_model が False なのにボコーダー関連引数が指定されている場合は警告を出力し None に強制
         if not self._use_vocoder_model and any(
             x is not None for x in (vocoder_model, vocoder_in_scaler, vocoder_config)
         ):
@@ -172,13 +173,13 @@ class NeuralNetworkResamp(pyrwu.Resamp):
     @property
     def framerate(self) -> int:
         """内部処理のサンプリング周波数"""
-        warnings.warn(DeprecationWarning('framerate is deprecated, use internal_sample_rate instead'), stacklevel=2)  # fmt:skip # noqa: E501
+        warnings.warn(DeprecationWarning('framerate is deprecated, use internal_sample_rate instead'), stacklevel=2)  # fmt:skip
         return self._framerate
 
     @property
     def sample_rate(self) -> int:
         """内部処理のサンプリング周波数"""
-        warnings.warn(DeprecationWarning('sample_rate is deprecated, use internal_sample_rate instead'), stacklevel=2)  # fmt:skip # noqa: E501
+        warnings.warn(DeprecationWarning('sample_rate is deprecated, use internal_sample_rate instead'), stacklevel=2)  # fmt:skip
         return self._framerate
 
     @property
@@ -330,7 +331,7 @@ class NeuralNetworkResamp(pyrwu.Resamp):
             )
         # 周波数表FRQファイルが(なぜか)存在しない場合は新規にf0抽出する
         else:
-            f0, t = pyworld.harvest(  # pyright: ignore[reportAttributeAccessIssue]
+            f0, t = pyworld.harvest(  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[missing-attribute]  # compiled module lacks stubs
                 resampled_waveform,
                 self._internal_sample_rate,
                 f0_floor=f0_floor,
@@ -338,7 +339,7 @@ class NeuralNetworkResamp(pyrwu.Resamp):
                 frame_period=frame_period,
             )
         # f0をstonemaskで補正
-        f0 = pyworld.stonemask(  # pyright: ignore[reportAttributeAccessIssue]
+        f0 = pyworld.stonemask(  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[missing-attribute]  # compiled module lacks stubs
             resampled_waveform,
             f0,
             t,
@@ -348,7 +349,7 @@ class NeuralNetworkResamp(pyrwu.Resamp):
         # ボコーダーモデルを使用する場合はそのモデルのサンプルレートにする
         # ボコーダーモデルを使用しない場合は原音のサンプルレートを維持
         # スペクトル包絡(sp)抽出
-        sp = pyworld.cheaptrick(  # pyright: ignore[reportAttributeAccessIssue]
+        sp = pyworld.cheaptrick(  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[missing-attribute]  # compiled module lacks stubs
             resampled_waveform,
             f0,
             t,
@@ -357,7 +358,7 @@ class NeuralNetworkResamp(pyrwu.Resamp):
             f0_floor=f0_floor,
         )
         # 非周期性指標(ap)抽出
-        ap = pyworld.d4c(  # pyright: ignore[reportAttributeAccessIssue]
+        ap = pyworld.d4c(  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[missing-attribute]  # compiled module lacks stubs
             resampled_waveform,
             f0,
             t,
@@ -378,7 +379,7 @@ class NeuralNetworkResamp(pyrwu.Resamp):
 
     # MARK: synthesize
     def synthesize(self) -> None:
-        """Pyworld または vocoder model を用いてWORLD特徴量からwaveformを生成し、self._output_dataに代入する。"""  # noqa: E501
+        """Pyworld または vocoder model を用いてWORLD特徴量からwaveformを生成し、self._output_dataに代入する。"""
         # DEBUG: --------------------------------------------------
         self.logger.debug('WORLD features before applying F0_EFFECTS-----------------------')
         self.logger.debug('  f0 (min, max): (%s, %s)', self.f0.min(), self.f0.max())
@@ -539,7 +540,7 @@ class NeuralNetworkResamp(pyrwu.Resamp):
         else:
             self.logger.info('Synthesize WAV using WORLD Vocoder')
         # UST の音量を waveform に反映
-        self.adjustVolume()  # NOTE: sel f.adjustVolume() はオーバーライドされていることに注意。もとは synthesize() 後に実施される。 # noqa: E501
+        self.adjustVolume()  # NOTE: sel f.adjustVolume() はオーバーライドされていることに注意。もとは synthesize() 後に実施される。
         # synthesize はオーバーライドされているので vocoder または world を使って waveform 生成
         self.synthesize()
 
@@ -586,7 +587,7 @@ def main_resampler(
     Returns:
         None
 
-    """  # noqa: E501
+    """
     logger = setup_logger()
 
     # 引数を展開
@@ -709,7 +710,7 @@ def main_resampler(
     if args.model_dir is not None:
         if not args.use_vocoder_model:
             logger.warning(
-                '--model_dir is specified but --use_vocoder_model is not set. The model will be ignored.'  # noqa: E501
+                '--model_dir is specified but --use_vocoder_model is not set. The model will be ignored.'
             )
         else:
             # vocoder model 関連のファイルを読み込む

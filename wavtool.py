@@ -33,6 +33,7 @@ UTAU から wavtool に渡されるコマンドの例
 
 
 """
+
 import argparse
 import logging
 import sys
@@ -152,7 +153,7 @@ class NeuralNetworkWavTool:
         >>> wavtool.carryover_error  # {carryover_error(2.0) + 元length(201) - 元overlap(11.3)} - (丸めlength(200) - 丸めoverlap(10))
         1.6999999999999886
 
-    """  # noqa: E501
+    """
 
     # 入出力パス
     input_wav: Path  # 入力wavのパス
@@ -310,7 +311,7 @@ class NeuralNetworkWavTool:
     @property
     def fft_size(self) -> int:
         """FFTサイズ"""
-        return pyworld.get_cheaptrick_fft_size(self.internal_sample_rate)  # pyright: ignore[reportAttributeAccessIssue]
+        return pyworld.get_cheaptrick_fft_size(self.internal_sample_rate)  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[missing-attribute]  # compiled module lacks stubs
 
     @property
     def waveform(self) -> np.ndarray:
@@ -362,7 +363,7 @@ class NeuralNetworkWavTool:
         v4: そのまま
         v5: そのまま
 
-        """  # noqa: E501
+        """
         # 丸め関数を定義
         round_func = partial(round_by_frame, frame_period=self.frame_period)
         # 初期誤差を取得
@@ -388,7 +389,7 @@ class NeuralNetworkWavTool:
         ## 本来の実質長さ - 丸め後の実質長さ
         # final_error = required_net_length - actual_net_length
         # 計算式をまとめる ↓
-        final_error = (initial_error + original_length - original_overlap) - (rounded_length - rounded_overlap)  # noqa: E501 # fmt: skip
+        final_error = (initial_error + original_length - original_overlap) - (rounded_length - rounded_overlap)  # fmt: skip
         # -------------------------------------------------------
 
         # エンベロープを要素数に応じて展開 -------------------------
@@ -596,7 +597,7 @@ class NeuralNetworkWavTool:
         # 時刻をフレーム単位に変換
         ## NOTE: 時刻(slice)でなくフレーム(index)で音量制御する都合上、
         ## NOTE: xp の最大値を n_frames-1 にしないと終端フレームが0にならないので時刻補正必要。
-        ## TODO: 非常に短いノートではクロスフェード長がずれてしまう可能性があるため、フェードイン(p1,2,5)/アウト(p3,4)の時刻を別々に計算するなどの厳密な実装が必要。  # noqa: E501
+        ## TODO: 非常に短いノートではクロスフェード長がずれてしまう可能性があるため、フェードイン(p1,2,5)/アウト(p3,4)の時刻を別々に計算するなどの厳密な実装が必要。
         xp = [round(p / self.frame_period) for p in self.envelope_p]
         # 音量値(0-200)を0-2に正規化 (余った v は無視)
         fp = [v / 100.0 for v in self.envelope_v[: len(xp)]]
@@ -722,7 +723,7 @@ class NeuralNetworkWavTool:
             WORLD 特徴量を.wav 拡張子で出力するオプションを追加する (.npz はUTAUが自動で消してくれないため)。
             もしくは、エンジン一括実行を行うツールで、レンダリング開始前に .npz を消す処理を追加する。
 
-        """  # noqa: E501
+        """
         original_level = self.logger.level
         # DEBUG レベル以上の場合は WARNING レベルに下げてログ出力抑制
         if self.logger.level >= logging.DEBUG:

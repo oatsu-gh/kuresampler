@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 # Copyright (c) 2025 oatsu
-# ruff: noqa: T201, S101
 """kuresampler の配布準備を行う。"""
 
 import shutil
@@ -63,25 +62,27 @@ UPDATE_REQUIREMENTS = [
     'uvicorn[standard]',
 ]
 
-def install_torch_cpu():
+
+def install_torch_cpu() -> None:
     """CPU版のpytorchをインストールする。"""
     python_exe = str(PYTHON_DIR / 'python.exe')
     uninstall_command = [python_exe, '-m', 'pip', 'uninstall', '-y', 'torch', 'torchvision', 'torchaudio', '--no-input']  # fmt: skip
-    subprocess.run(uninstall_command, check=True)  # noqa: S603
+    subprocess.run(uninstall_command, check=True)
     install_command = [python_exe, '-m', 'pip', 'install', 'torch', 'torchvision', 'torchaudio', '--no-warn-script-location']  # fmt: skip
-    subprocess.run(install_command, check=True)  # noqa: S603
+    subprocess.run(install_command, check=True)
 
-def upgrade_packages():
+
+def upgrade_packages() -> None:
     """必要なパッケージをインストール・アップグレードする。"""
     python_exe = str(PYTHON_DIR / 'python.exe')
     command_head = [python_exe, '-m', 'pip', 'install', '--upgrade']
     for package in UPDATE_REQUIREMENTS:
-        command = command_head + [package, '--no-warn-script-location']
+        command = [*command_head, package, '--no-warn-script-location']
         print(f'Upgrading package: {package}')
-        subprocess.run(command, check=True, shell=False)  # noqa: S603
+        subprocess.run(command, check=True, shell=False)
 
 
-def remove_cache_files(path_dir: Path):
+def remove_cache_files(path_dir: Path) -> None:
     """キャッシュファイルを削除する。"""
     # キャッシュフォルダを再帰的に検索
     # __pycache__フォルダを再帰的に検索
@@ -94,7 +95,7 @@ def remove_cache_files(path_dir: Path):
         shutil.rmtree(cache_dir)
 
 
-def prepare_release(version: str):
+def prepare_release(version: str) -> None:
     """配布用フォルダを作成し、zip圧縮する。"""
     # 配布フォルダを作成する
     RELEASE_ROOT.mkdir(exist_ok=True)
