@@ -33,6 +33,7 @@ Functions:
 """
 
 import logging
+from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
 from warnings import warn
 
@@ -76,6 +77,19 @@ def setup_logger(level=logging.INFO, name: str | None = None) -> logging.Logger:
 def round_by_frame(x: float, frame_period: float) -> float:
     """frame_period に基づいて x を丸める。"""
     return round(x / frame_period) * frame_period
+
+def round_by_frame_decimal(
+    x: float | Decimal, frame_period: float | Decimal, rounding=ROUND_HALF_EVEN
+) -> Decimal:
+    """frame_period に基づいて x を丸める。
+
+    丸め誤差を回避するため Decimal を使用する。
+    """
+    # Decimal に変換
+    x_dec, frame_period_dec = Decimal(str(x)), Decimal(str(frame_period))
+    # フレーム数を計算して丸める
+    n_frames = (x_dec / frame_period_dec).quantize(Decimal('1'), rounding=rounding)
+    return n_frames * frame_period_dec
 
 
 def str2float(length: float | str) -> float:
@@ -125,6 +139,46 @@ def str2float(length: float | str) -> float:
     msg = f'length must be float or str, but got {type(length)}'
     raise TypeError(msg)
 
+def generate_wavefile(
+    path: Path,
+    freq: int,
+    sample_rate: int = 44100,
+    duration: float = 2.0,
+    shape: str = 'sine',
+    amplitude: float = 0.5,
+):
+    """テスト用の音声ファイルを生成する。
+
+    Args:
+        path (Path)         : 出力WAVファイルパス
+        freq (int)          : 周波数 [Hz]
+        sample_rate (int)   : サンプリングレート [Hz]
+        duration (float)    : 長さ [秒]
+        shape (str)         : 波形の形状。'sine', 'square', 'triangle', 'sawtooth' のいずれか。
+        amplitude (float)   : 振幅 (0.0-1.0)
+
+    """
+    n_samples = round(sample_rate * duration)
+    wav: np.ndarray = np.zeros(n_samples, dtype=np.float32)
+    if shape == 'sine':
+        t = np.linspace(0, duration, n_samples, endpoint=False)
+        wav = amplitude * np.sin(2 * np.pi * freq * t)
+    elif shape == 'square':
+        t = np.linspace(0, duration, n_samples, endpoint=False)
+        wav = amplitude * np.sign(np.sin(2 * np.pi * freq * t))
+    elif shape == 'triangle':
+        t = np.linspace(0, duration, n_samples, endpoint=False)
+        wav = amplitude * (2 * np.abs(2 * (t * freq - np.floor(t * freq + 0.5))) - 1)
+    elif shape == 'sawtooth':
+        t = np.linspace(0, duration, n_samples, endpoint=False)
+        wav = amplitude * (2 * (t * freq - np.floor(t * freq + 0.5)))
+    else:
+        msg = f'Invalid shape: {shape}. Choose from "sine", "square", "triangle", "sawtooth".'
+        raise ValueError(msg)
+    # WAVファイルとして保存
+    from scipy.io import wavfile
+
+    wavfile.write(path, sample_rate, wav)
 
 def easy_interpolate(y: list[float] | np.ndarray) -> float:
     """スパイクノイズ除去のため、線形補間またはキュービック補間で x=0 の値を求める。

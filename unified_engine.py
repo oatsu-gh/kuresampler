@@ -264,6 +264,12 @@ def _process_resampler_command(cmd_and_logger: tuple[list[str], Logger]) -> None
     logger.debug(f'  tempo       : {tempo}')
     logger.debug(f'  pitchbend   : {pitchbend}')
 
+    # wav が既に存在する場合はスキップ
+    if output_path and Path(output_path).exists():
+        logger.info(f'Output file already exists: {Path(output_path).name}')
+        return
+
+    # resampler を実行
     try:
         resampler = NeuralNetworkResamp(
             input_path=input_path,  # pyright: ignore[reportArgumentType]
@@ -358,6 +364,8 @@ def batch_wavtool(
     resample_type: str = 'soxr_vhq',
     dtype: str = DEFAULT_DTYPE,
     carryover_error: float = 0.0,
+    tqdm_leave: bool = True,
+    tqdm_color: str = 'blue',
 ) -> tuple[np.ndarray, float, float]:
     """wavetool_commands に基づいて wavtool を順次実行する。
 
@@ -395,7 +403,8 @@ def batch_wavtool(
             mininterval=0,
             desc='WavTool',
             unit='note',
-            colour='blue',
+            leave=tqdm_leave,
+            colour=tqdm_color,
         ):
             try:
                 logger.debug(cmd)
@@ -643,6 +652,8 @@ def segmented_wavtool(
         internal_sample_rate=internal_sample_rate,
         target_sample_rate=target_sample_rate,
         resample_type=resample_type,
+        tqdm_leave=False,
+        tqdm_color='blue',
     )
 
     # セグメントごとに waveform を生成してリストに格納

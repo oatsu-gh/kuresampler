@@ -275,7 +275,7 @@ class NeuralNetworkWavTool:
             self.vocoder_model = vocoder_model
             self.vocoder_in_scaler = vocoder_in_scaler
             self.vocoder_config = vocoder_config
-            self.logger.info(f'Using vocoder model: {self.use_vocoder_model}')
+            self.logger.debug(f'Using vocoder model: {self.use_vocoder_model}')
             # サンプルレートチェック
             if self.vocoder_config.data.sample_rate != self.internal_sample_rate:
                 msg = (
@@ -551,7 +551,7 @@ class NeuralNetworkWavTool:
                 f'Both WAV ({self.input_wav}) and NPZ ({self.input_npz}) do not exist. '
                 'Using silent features.'
             )
-            self.logger.info(msg)
+            self.logger.debug(msg)
             n_frames = round(self.length / self.frame_period)
             f0 = np.zeros((n_frames,), dtype=self.feature_dtype)
             sp = np.zeros((n_frames, self.fft_size // 2 + 1), dtype=self.feature_dtype)
@@ -649,11 +649,11 @@ class NeuralNetworkWavTool:
         # 既存ファイルの特徴量を読み取る。なければ空の配列を取得する。
         # メモリ上の累積特徴量が渡されている場合はそれを使用
         if self.accumulated_features is not None:
-            self.logger.info('Using features on memory')
+            self.logger.debug('Using features on memory')
             long_f0, long_sp, long_ap = self.accumulated_features
         # メモリ上の累積特徴量がない場合はファイルから読み込む
         elif self.output_npz.exists():
-            self.logger.info('Loading existing features from: %s', self.output_npz)
+            self.logger.debug('Loading existing features from: %s', self.output_npz)
             long_f0, long_sp, long_ap, npz_sample_rate = npzfile_to_world(self.output_npz)
             if npz_sample_rate != self.internal_sample_rate:
                 msg = (
@@ -663,7 +663,7 @@ class NeuralNetworkWavTool:
                 self.logger.error(msg)
                 raise ValueError(msg)
         else:
-            self.logger.info('No existing features found. Starting fresh.')
+            self.logger.debug('No existing features found. Starting fresh.')
             long_f0, long_sp, long_ap, _ = (
                 np.array([]),
                 np.array([[]]),
