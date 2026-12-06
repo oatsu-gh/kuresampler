@@ -1,3 +1,7 @@
+---
+さらに高品質で高速な [kuresampler2](https://github.com/oatsu-gh/kuresampler2) を開発中です。
+---
+
 # kuresampler
 WORLD と ニューラルボコーダーを利用した UTAU エンジンです。自然なクロスフェードと高品質な出音の両立を目指します。
 
